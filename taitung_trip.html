@@ -377,7 +377,7 @@
               <span id="mapStopCount" class="text-sm font-bold text-slate-600">當日停靠點與預估車程</span>
               <span class="text-xs sm:text-sm text-slate-400">點選站點可定位</span>
             </div>
-            <div id="mapStopList" class="max-h-[340px] overflow-y-auto pr-1 space-y-0.5">
+            <div id="mapStopList" class="space-y-0.5 lg:max-h-[340px] lg:overflow-y-auto lg:pr-1">
               <!-- JS 動態渲染直式路線清單 -->
             </div>
           </div>
@@ -1551,8 +1551,9 @@
       if (pinEl) pinEl.classList.add('pin-active');
 
       renderMapStopList();
+      const stopList = document.getElementById('mapStopList');
       const rowBtn = document.getElementById(`stop-row-${itemId}`);
-      if (rowBtn) {
+      if (rowBtn && stopList.scrollHeight > stopList.clientHeight) {
         rowBtn.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
       }
     }
@@ -1621,29 +1622,20 @@
       renderStrategyCard();
     }
 
-    function selectDay(day, scrollAnchor = null) {
-      const anchorTop = scrollAnchor?.getBoundingClientRect().top;
+    function selectDay(day) {
       state.activeDay = day;
       state.expandAll = false;
       saveState();
       renderDayTabs();
       renderItinerary();
       updateRouteMap();
-
-      if (scrollAnchor) {
-        // 行程高度可能改變，將地圖保留在切換前的畫面位置。
-        const top = window.scrollY + scrollAnchor.getBoundingClientRect().top - anchorTop;
-        window.scrollTo({ top });
-        return;
-      }
-
       const nav = document.querySelector('nav');
       const main = document.querySelector('main');
       const top = main.getBoundingClientRect().top + window.scrollY - nav.offsetHeight;
       window.scrollTo({ top, behavior: 'smooth' });
     }
 
-    function bindDaySwipe(region, keepPosition = false) {
+    function bindDaySwipe(region) {
       let startTouch = null;
 
       region.addEventListener('touchstart', (event) => {
@@ -1666,7 +1658,7 @@
 
         const activeIndex = ITINERARY.findIndex((day) => day.day === state.activeDay);
         const nextDay = ITINERARY[activeIndex + (dx < 0 ? 1 : -1)];
-        if (activeIndex >= 0 && nextDay) selectDay(nextDay.day, keepPosition ? region : null);
+        if (activeIndex >= 0 && nextDay) selectDay(nextDay.day);
       }, { passive: true });
     }
 
@@ -1692,7 +1684,7 @@
       initMap();
       renderAll();
       bindDaySwipe(document.getElementById('itineraryContainer'));
-      bindDaySwipe(document.getElementById('mapCardSection'), true);
+      bindDaySwipe(document.getElementById('mapCardSection'));
       setTimeout(() => {
         if (mapInstance) mapInstance.invalidateSize();
       }, 250);
