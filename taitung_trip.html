@@ -60,6 +60,10 @@
       scrollbar-width: none;
     }
 
+    #itineraryContainer {
+      touch-action: pan-y pinch-zoom;
+    }
+
     /* 自訂編號地圖標記樣式 */
     .custom-map-pin {
       position: relative;
@@ -269,26 +273,15 @@
         <!-- JS 動態渲染 -->
       </div>
 
-      <!-- 右側：手機跳轉地圖與全部展開按鈕 -->
-      <div class="flex items-center gap-2 shrink-0">
-        <button
-          type="button"
-          onclick="scrollToRightPanel()"
-          class="lg:hidden inline-flex items-center gap-1 px-3.5 py-2 rounded-full border border-sky-200 bg-sky-50 text-sm font-bold text-ocean-dark hover:bg-sky-100 transition-colors"
-        >
-          <span>🗺️</span>
-          <span>路線地圖</span>
-        </button>
-        <button
-          id="expandAllBtn"
-          type="button"
-          onclick="toggleExpandAll()"
-          class="shrink-0 inline-flex items-center gap-1.5 px-4 py-2 rounded-full border border-slate-200 bg-white text-sm sm:text-base font-bold text-slate-700 hover:border-ocean-dark hover:text-ocean-dark transition-colors"
-        >
-          <span>≡</span>
-          <span id="expandAllText">全部展開</span>
-        </button>
-      </div>
+      <button
+        id="expandAllBtn"
+        type="button"
+        onclick="toggleExpandAll()"
+        class="shrink-0 inline-flex items-center gap-1.5 px-4 py-2 rounded-full border border-slate-200 bg-white text-sm sm:text-base font-bold text-slate-700 hover:border-ocean-dark hover:text-ocean-dark transition-colors"
+      >
+        <span>≡</span>
+        <span id="expandAllText">全部展開</span>
+      </button>
     </div>
   </nav>
 
@@ -1009,6 +1002,7 @@
           <button
             type="button"
             onclick="selectDay(${d.day})"
+            aria-pressed="${isActive}"
             class="shrink-0 px-4 py-2 rounded-full text-sm sm:text-base font-bold transition-all border ${
               isActive
                 ? 'bg-ocean-dark text-white border-ocean-dark shadow-sm'
@@ -1019,6 +1013,17 @@
           </button>
         `;
       }).join('');
+
+      const activeTab = container.querySelector('[aria-pressed="true"]');
+      if (activeTab) {
+        const tabBounds = activeTab.getBoundingClientRect();
+        const rowBounds = container.getBoundingClientRect();
+        if (tabBounds.left < rowBounds.left) {
+          container.scrollLeft += tabBounds.left - rowBounds.left;
+        } else if (tabBounds.right > rowBounds.right) {
+          container.scrollLeft += tabBounds.right - rowBounds.right;
+        }
+      }
 
       if (expandBtn && expandText) {
         if (state.expandAll) {
@@ -1610,11 +1615,6 @@
       }
     }
 
-    function scrollToRightPanel() {
-      const el = document.getElementById('rightPanel');
-      if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }
-
     /**
      * 6. 互動操作函式
      */
@@ -1632,9 +1632,37 @@
       renderItinerary();
       updateRouteMap();
       const nav = document.querySelector('nav');
-      if (nav) {
-        window.scrollTo({ top: Math.max(0, nav.offsetTop - 8), behavior: 'smooth' });
-      }
+      const main = document.querySelector('main');
+      const top = main.getBoundingClientRect().top + window.scrollY - nav.offsetHeight;
+      window.scrollTo({ top, behavior: 'smooth' });
+    }
+
+    function bindDaySwipe() {
+      const itinerary = document.getElementById('itineraryContainer');
+      let startTouch = null;
+
+      itinerary.addEventListener('touchstart', (event) => {
+        startTouch = !state.expandAll && event.touches.length === 1 ? event.touches[0] : null;
+      }, { passive: true });
+
+      itinerary.addEventListener('touchcancel', () => {
+        startTouch = null;
+      }, { passive: true });
+
+      itinerary.addEventListener('touchend', (event) => {
+        const start = startTouch;
+        startTouch = null;
+        const end = event.changedTouches[0];
+        if (!start || !end || state.expandAll || event.touches.length || end.identifier !== start.identifier) return;
+
+        const dx = end.clientX - start.clientX;
+        const dy = end.clientY - start.clientY;
+        if (Math.abs(dx) < 55 || Math.abs(dx) < 1.5 * Math.abs(dy)) return;
+
+        const activeIndex = ITINERARY.findIndex((day) => day.day === state.activeDay);
+        const nextDay = ITINERARY[activeIndex + (dx < 0 ? 1 : -1)];
+        if (activeIndex >= 0 && nextDay) selectDay(nextDay.day);
+      }, { passive: true });
     }
 
     function toggleExpandAll() {
@@ -1659,6 +1687,7 @@
       loadState();
       initMap();
       renderAll();
+      bindDaySwipe();
       setTimeout(() => {
         if (mapInstance) mapInstance.invalidateSize();
       }, 250);
