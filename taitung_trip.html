@@ -60,7 +60,8 @@
       scrollbar-width: none;
     }
 
-    #itineraryContainer {
+    #itineraryContainer,
+    #routeMap {
       touch-action: pan-y pinch-zoom;
     }
 
@@ -1148,10 +1149,7 @@
           <!-- 時間軸圓點 -->
           <span class="absolute -left-[25px] sm:-left-[33px] top-5 w-3.5 h-3.5 rounded-full border-2 border-white shadow-sm bg-ocean-teal"></span>
 
-          <div
-            onclick="focusMarkerFromCard('${item.id}')"
-            class="card-box cursor-pointer rounded-2xl bg-white border border-slate-200/80 transition-all p-4 sm:p-5 shadow-sm hover:border-ocean-mid/50"
-          >
+          <div class="card-box rounded-2xl bg-white border border-slate-200/80 transition-all p-4 sm:p-5 shadow-sm">
             <!-- 卡片頭部 -->
             <div class="flex flex-wrap items-start justify-between gap-2">
               <div>
@@ -1170,7 +1168,7 @@
 
               ${
                 item.mapQuery
-                  ? `<div class="flex items-center shrink-0" onclick="event.stopPropagation()">
+                  ? `<div class="flex items-center shrink-0">
                       <a
                         href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(item.mapQuery)}"
                         target="_blank"
@@ -1218,7 +1216,11 @@
       if (mapInstance || typeof L === 'undefined') return;
       mapInstance = L.map('routeMap', {
         zoomControl: false,
+        dragging: false,
+        touchZoom: false,
         scrollWheelZoom: false,
+        doubleClickZoom: false,
+        boxZoom: false,
       }).setView([22.75, 121.05], 9);
 
       L.control.zoom({ position: 'bottomright' }).addTo(mapInstance);
@@ -1554,7 +1556,7 @@
       }
     }
 
-    function flyToStop(itemId, shouldHighlightCard = true) {
+    function flyToStop(itemId) {
       const entry = markerRegistry[itemId];
       if (!entry || !mapInstance) return;
 
@@ -1566,9 +1568,7 @@
       });
       entry.marker.openPopup();
 
-      if (shouldHighlightCard) {
-        highlightCardFromMarker(itemId);
-      }
+      highlightCardFromMarker(itemId);
     }
 
     function recenterMap() {
@@ -1598,10 +1598,6 @@
       if (textEl) {
         textEl.textContent = currentTileMode === 'satellite' ? '標準地圖' : '衛星實景';
       }
-    }
-
-    function focusMarkerFromCard(itemId) {
-      flyToStop(itemId, false);
     }
 
     function highlightCardFromMarker(itemId) {
@@ -1679,7 +1675,6 @@
       saveState();
       renderItinerary();
       updateRouteMap();
-      focusMarkerFromCard(itemId);
     }
 
     // 初始化頁面
