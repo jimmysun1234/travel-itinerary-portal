@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="VOYAGE LOG 專屬旅遊手札。從路線節奏、駕駛體力到在地風景，為每一趟旅程量身打造。">
+  <meta name="theme-color" content="#F9F8F6">
+  <title>VOYAGE LOG｜專屬客製化旅遊企劃</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Noto+Sans+TC:wght@400;500;600&amp;family=Noto+Serif+TC:wght@500;600;700&amp;display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./assets/portal.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="./index.html">
+        <span class="wordmark" lang="en">VOYAGE LOG</span>
+        <span class="brand-separator" aria-hidden="true">·</span>
+        <span class="brand-name">專屬旅遊手札</span>
+      </a>
+      <nav aria-label="主要導覽">
+        <a class="nav-link" href="#featured">精選行程 <span aria-hidden="true">↓</span></a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="hero" aria-labelledby="page-title">
+      <div class="hero-copy">
+        <h1 id="page-title">專屬客製化<br>旅遊企劃</h1>
+        <p>從路線節奏、駕駛體力到在地風景，<br>為每一趟旅程量身打造。</p>
+      </div>
+      <figure class="hero-figure">
+        <div class="hero-photo photo">
+          <img src="./assets/jinzun-coast.webp" srcset="./assets/jinzun-coast-small.webp 800w, ./assets/jinzun-coast.webp 1600w" sizes="(max-width: 760px) 92vw, (max-width: 1360px) 53vw, 712px" width="1600" height="1068" alt="從台東東河金樽眺望太平洋，海浪沿著綠色岬角延伸" fetchpriority="high">
+        </div>
+        <figcaption><span>台東・金樽海岸</span><span lang="en">JINZUN, TAITUNG</span></figcaption>
+      </figure>
+    </section>
+
+    <section id="featured" class="featured" aria-labelledby="featured-title">
+      <h2 id="featured-title">精選行程</h2>
+      <div class="trip-grid">
+        <article class="trip-card" aria-labelledby="taitung-title">
+          <div class="trip-photo photo">
+            <img src="./assets/luye-valley.webp" width="900" height="675" alt="台東鹿野縱谷，晨光落在稻田與遠方山脈上" loading="lazy" decoding="async">
+          </div>
+          <div class="trip-copy">
+            <h3 id="taitung-title"><span class="trip-dates">2/14 ~ 2/18</span> <span>台東五天四夜自駕漫遊</span></h3>
+            <ul class="trip-tags" aria-label="行程重點">
+              <li>5天4夜</li>
+              <li>西半部＋南迴線</li>
+              <li>知本老爺連住兩晚</li>
+              <li>含互動路線地圖</li>
+            </ul>
+            <a class="trip-link" href="./taitung_trip.html">檢視完整行程 <span aria-hidden="true">→</span></a>
+          </div>
+        </article>
+        <article class="coming-card">
+          <h3>即將推出</h3>
+          <p>更多旅遊行程，敬請期待。</p>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <p><span class="wordmark" lang="en">VOYAGE LOG</span> <span>客製化旅遊規劃</span></p>
+      <div class="photo-credits" aria-label="照片授權">
+        <p><a href="https://commons.wikimedia.org/wiki/File:Seascape_looking_towards_Jinzun_on_a_sunny_day_in_August.jpg">金樽海岸／大頭家族</a> · <a href="https://creativecommons.org/licenses/by-sa/2.0/">CC BY-SA 2.0</a></p>
+        <p><a href="https://commons.wikimedia.org/wiki/File:Green_Rice_Fields_in_Luye,_Taiwan_-_June_2023.jpg">鹿野稻田／Jun Jie Yam</a> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></p>
+        <p>照片經縮放、轉檔，顯示時依版面裁切。</p>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>

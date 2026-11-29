@@ -1,0 +1,1673 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>台東五天四夜自駕漫遊｜行程與路線地圖</title>
+
+  <!-- Google Fonts: Inter 與 思源黑體 (Noto Sans TC) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap"
+    rel="stylesheet"
+  />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'Noto Sans TC', 'system-ui', '-apple-system', 'sans-serif'],
+            mono: ['ui-monospace', 'SFMono-Regular', 'Menlo', 'monospace'],
+          },
+          colors: {
+            'ocean-dark': '#0a5875',
+            'ocean-mid': '#0e7490',
+            'ocean-teal': '#148b8e',
+            sunset: '#d97706',
+          },
+        },
+      },
+    };
+  </script>
+
+  <!-- Leaflet CSS & JS (互動式路線地圖) -->
+  <link
+    rel="stylesheet"
+    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    crossorigin=""
+  />
+  <script
+    src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+    crossorigin=""
+  ></script>
+
+  <style>
+    /* 頂部深海藍至太平洋藍綠漸層橫幅 */
+    .hero-gradient {
+      background: linear-gradient(135deg, #073b54 0%, #0a5875 45%, #0f766e 85%, #115e59 100%);
+    }
+
+    /* 隱藏橫向捲軸但保留流暢滑動 */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    /* 自訂編號地圖標記樣式 */
+    .custom-map-pin {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 32px;
+      height: 32px;
+      border-radius: 9999px;
+      color: #ffffff;
+      font-weight: 700;
+      font-size: 13px;
+      border: 2.5px solid #ffffff;
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.28);
+      transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.22s ease;
+    }
+    .custom-map-pin:hover {
+      transform: scale(1.15);
+    }
+    .custom-map-pin.pin-active {
+      transform: scale(1.28);
+      box-shadow: 0 0 0 6px rgba(20, 139, 142, 0.28), 0 6px 16px rgba(15, 23, 42, 0.36);
+      z-index: 999 !important;
+    }
+    .custom-map-pin.pin-stay {
+      border-color: #fef3c7;
+      box-shadow: 0 0 0 2px rgba(217, 119, 6, 0.35), 0 4px 12px rgba(15, 23, 42, 0.28);
+    }
+
+    /* 客製化 Leaflet 彈窗與懸停提示 */
+    .leaflet-popup-content-wrapper {
+      border-radius: 16px !important;
+      padding: 2px !important;
+      box-shadow: 0 12px 28px -6px rgba(15, 23, 42, 0.22), 0 4px 10px -2px rgba(15, 23, 42, 0.1) !important;
+      border: 1px solid rgba(226, 232, 240, 0.9);
+    }
+    .leaflet-popup-content {
+      margin: 12px 14px !important;
+      font-family: 'Inter', 'Noto Sans TC', system-ui, sans-serif !important;
+    }
+    .leaflet-popup-tip {
+      box-shadow: 0 4px 10px rgba(15, 23, 42, 0.12) !important;
+    }
+    .leaflet-tooltip.custom-map-tooltip {
+      background: rgba(15, 23, 42, 0.9);
+      color: #ffffff;
+      border: none;
+      border-radius: 8px;
+      padding: 5px 10px;
+      font-size: 12px;
+      font-weight: 600;
+      font-family: 'Inter', 'Noto Sans TC', system-ui, sans-serif;
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.2);
+    }
+    .leaflet-tooltip-top.custom-map-tooltip::before {
+      border-top-color: rgba(15, 23, 42, 0.9);
+    }
+
+    /* 卡片被地圖點擊時的高亮動畫 */
+    .card-highlight {
+      box-shadow: 0 0 0 3px rgba(20, 139, 142, 0.45), 0 10px 25px -5px rgba(14, 116, 144, 0.18) !important;
+      border-color: #148b8e !important;
+    }
+
+    /* 確保 Leaflet 圖層不蓋過頂部導覽 */
+    .leaflet-pane,
+    .leaflet-top,
+    .leaflet-bottom {
+      z-index: 10 !important;
+    }
+
+    /* 標準地圖柔和濾鏡：讓路線與編號標記更突出 */
+    .map-soft-tiles .leaflet-tile-pane {
+      filter: saturate(0.82) contrast(0.98) brightness(1.02);
+    }
+  </style>
+</head>
+
+<body class="bg-slate-50 text-slate-800 font-sans antialiased pb-14">
+
+  <!-- ==================== 1. 頂部 Hero 橫幅（含毛玻璃摘要卡與可收合策略卡） ==================== -->
+  <header class="hero-gradient text-white pt-8 pb-10 sm:pt-11 sm:pb-12">
+    <div class="max-w-[1320px] mx-auto px-4 sm:px-6">
+      <a href="./index.html" class="mb-4 inline-flex min-h-11 items-center gap-2 rounded-full border border-white/30 bg-white/10 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-white/20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white">
+        <span aria-hidden="true">←</span> 返回行程總覽
+      </a>
+      <!-- 頂部標籤列 -->
+      <div class="flex flex-wrap items-center gap-2.5 mb-3.5">
+        <span class="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-white/15 backdrop-blur-sm border border-white/20 text-sm font-medium">
+          <span>📅</span>
+          <span>2/14 (週六) – 2/18 (週三)</span>
+        </span>
+        <span class="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-amber-500/90 text-white text-sm font-bold shadow-sm">
+          <span>西半部＋南迴路線・不走蘇花</span>
+        </span>
+      </div>
+
+      <!-- 主標題與副標 -->
+      <h1 class="text-3xl sm:text-5xl font-bold tracking-wide">台東五天四夜自駕漫遊</h1>
+      <p class="mt-3 text-base sm:text-lg text-sky-100/95 max-w-3xl leading-relaxed">
+        從台南麻豆悠閒出發，深入花東縱谷與知本美人湯，回程順遊南迴海岸與港都高雄再北返桃園。專為自駕駕駛體力優化的慢活行程。
+      </p>
+
+      <!-- 兩張毛玻璃摘要卡 -->
+      <div class="mt-6 grid grid-cols-1 lg:grid-cols-12 gap-4">
+        <!-- 環半島動線 -->
+        <div class="lg:col-span-4 rounded-2xl bg-white/10 backdrop-blur-md border border-white/15 p-4 sm:p-5">
+          <div class="text-sm font-bold text-sky-200 flex items-center gap-1.5 mb-2">
+            <span>🛣️</span>
+            <span>環半島動線</span>
+          </div>
+          <p class="text-base font-medium leading-relaxed text-white">
+            台南麻豆出發 ➔ 台東關山 ➔ 知本老爺 ➔ 高雄 ➔ 桃園回程
+          </p>
+        </div>
+
+        <!-- 四晚已定住宿一覽 -->
+        <div class="lg:col-span-8 rounded-2xl bg-white/10 backdrop-blur-md border border-white/15 p-4 sm:p-5">
+          <div class="text-sm font-bold text-sky-200 flex items-center gap-1.5 mb-2.5">
+            <span>🏨</span>
+            <span>四晚已定住宿一覽</span>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div class="rounded-xl bg-white/10 border border-white/15 px-3.5 py-2.5">
+              <div class="text-xs sm:text-sm text-sky-200">Day 1 (2/14)</div>
+              <div class="text-base font-bold text-white mt-0.5">台東關山</div>
+            </div>
+            <div class="rounded-xl bg-white/20 border border-white/30 px-3.5 py-2.5 shadow-sm">
+              <div class="text-xs sm:text-sm text-amber-200 font-bold">Day 2–3 (2/15–16)</div>
+              <div class="text-base font-bold text-white mt-0.5">知本老爺酒店（連住兩晚）</div>
+            </div>
+            <div class="rounded-xl bg-white/10 border border-white/15 px-3.5 py-2.5">
+              <div class="text-xs sm:text-sm text-sky-200">Day 4 (2/17)</div>
+              <div class="text-base font-bold text-white mt-0.5">高雄市區飯店</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ==================== 2. 導遊視角與駕駛體力核心策略（可收合白卡） ==================== -->
+      <div class="mt-5 rounded-2xl bg-white text-slate-800 shadow-lg border border-white/60 overflow-hidden">
+        <button
+          type="button"
+          onclick="toggleStrategy()"
+          class="w-full px-5 py-4 flex items-center justify-between gap-3 text-left hover:bg-slate-50/80 transition-colors"
+        >
+          <div class="flex items-center gap-3">
+            <span class="w-10 h-10 rounded-xl bg-amber-50 border border-amber-200/70 flex items-center justify-center text-lg shrink-0">
+              🧭
+            </span>
+            <div>
+              <h2 class="text-lg sm:text-xl font-bold text-slate-800">導遊視角 &amp; 駕駛體力核心策略</h2>
+              <p class="text-sm text-slate-500">點擊展開／收合 6 大行車與避坑重點</p>
+            </div>
+          </div>
+          <span
+            id="strategyChevron"
+            class="w-9 h-9 rounded-full bg-slate-100 text-slate-600 flex items-center justify-center text-base transition-transform duration-200"
+          >
+            ⌄
+          </span>
+        </button>
+
+        <div id="strategyBody" class="hidden px-5 pb-5 pt-1 border-t border-slate-100">
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5 mt-3.5 text-sm leading-relaxed">
+            <div class="rounded-xl bg-sky-50/70 border border-sky-100 p-4">
+              <span class="inline-block font-bold text-ocean-dark mr-1.5">01</span>
+              <strong class="text-slate-800">Day 1 車程砍半免摸黑：</strong>
+              <span class="text-slate-700">從麻豆出發至關山約 265 km（3.5～4 小時），早上睡飽吃早餐再出發，輕鬆抵達。</span>
+            </div>
+            <div class="rounded-xl bg-teal-50/70 border border-teal-100 p-4">
+              <span class="inline-block font-bold text-ocean-teal mr-1.5">02</span>
+              <strong class="text-slate-800">南迴拆兩天不走回頭路：</strong>
+              <span class="text-slate-700">去程停楓港／大武之心／華源海灣；Day 4 回程再補齊多良車站，節奏最舒服。</span>
+            </div>
+            <div class="rounded-xl bg-emerald-50/70 border border-emerald-100 p-4">
+              <span class="inline-block font-bold text-emerald-700 mr-1.5">03</span>
+              <strong class="text-slate-800">知本老爺連住「黃金充電期」：</strong>
+              <span class="text-slate-700">Day 2–3 免天天打包行李，Day 3 白天在飯店享受設施泡湯，15:30 後再輕鬆出門看海，讓駕駛徹底放鬆。</span>
+            </div>
+            <div class="rounded-xl bg-indigo-50/70 border border-indigo-100 p-4">
+              <span class="inline-block font-bold text-indigo-700 mr-1.5">04</span>
+              <strong class="text-slate-800">Day 5 北返避峰策略：</strong>
+              <span class="text-slate-700">高雄回桃園約 320 km（3.5～4 小時）為最長車程日，務必 13:45 前上國道避開傍晚車潮。</span>
+            </div>
+            <div class="rounded-xl bg-amber-50/70 border border-amber-100 p-4">
+              <span class="inline-block font-bold text-amber-700 mr-1.5">05</span>
+              <strong class="text-slate-800">已避開過時雷區：</strong>
+              <span class="text-slate-700">已剔除整修封閉的加路蘭遊憩區，並將已熄燈的舊鐵花村更新為「台東舊站特區」。</span>
+            </div>
+            <div class="rounded-xl bg-orange-50/70 border border-orange-100 p-4">
+              <span class="inline-block font-bold text-orange-700 mr-1.5">06</span>
+              <strong class="text-slate-800">駕駛貼心提醒：</strong>
+              <span class="text-slate-700">國3南下直通屏東南州避開高雄市區；注意南迴改「草埔森永隧道」區間測速；備妥偏光太陽眼鏡與提神物品。</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== 3. 天數切換列（黏性置頂） ==================== -->
+  <nav class="sticky top-0 z-20 bg-white/95 backdrop-blur-md border-b border-slate-200 shadow-sm">
+    <div class="max-w-[1320px] mx-auto px-4 sm:px-6 py-3 flex items-center justify-between gap-3">
+      <!-- 左側：五個圓角藥丸按鈕 -->
+      <div id="dayTabs" class="flex items-center gap-2 overflow-x-auto no-scrollbar py-0.5">
+        <!-- JS 動態渲染 -->
+      </div>
+
+      <!-- 右側：手機跳轉地圖與全部展開按鈕 -->
+      <div class="flex items-center gap-2 shrink-0">
+        <button
+          type="button"
+          onclick="scrollToRightPanel()"
+          class="lg:hidden inline-flex items-center gap-1 px-3.5 py-2 rounded-full border border-sky-200 bg-sky-50 text-sm font-bold text-ocean-dark hover:bg-sky-100 transition-colors"
+        >
+          <span>🗺️</span>
+          <span>路線地圖</span>
+        </button>
+        <button
+          id="expandAllBtn"
+          type="button"
+          onclick="toggleExpandAll()"
+          class="shrink-0 inline-flex items-center gap-1.5 px-4 py-2 rounded-full border border-slate-200 bg-white text-sm sm:text-base font-bold text-slate-700 hover:border-ocean-dark hover:text-ocean-dark transition-colors"
+        >
+          <span>≡</span>
+          <span id="expandAllText">全部展開</span>
+        </button>
+      </div>
+    </div>
+  </nav>
+
+  <!-- ==================== 4. 雙欄主內容區（左：行程時間軸｜右：黏性局部地圖與直式路線表） ==================== -->
+  <main class="max-w-[1320px] mx-auto px-4 sm:px-6 pt-6 sm:pt-8">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-7 items-start">
+
+      <!-- 左欄 (~58%)：每日詳細行程時間軸 -->
+      <div class="lg:col-span-7 space-y-10" id="itineraryContainer">
+        <!-- JS 動態渲染 -->
+      </div>
+
+      <!-- 右欄 (~42%)：黏性固定局部地圖 ＋ 直式停靠點與預估行車距離時間 -->
+      <aside id="rightPanel" class="lg:col-span-5 lg:sticky lg:top-[78px]">
+
+        <section
+          id="mapCardSection"
+          class="rounded-2xl bg-white border border-slate-200/90 shadow-sm overflow-hidden"
+        >
+          <!-- 地圖標頭：路線標題、里程摘要與順路度徽章 -->
+          <div class="px-4 sm:px-5 py-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2 bg-white">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <span class="w-9 h-9 rounded-xl bg-sky-50 border border-sky-100 text-ocean-dark flex items-center justify-center text-base shrink-0">
+                🗺️
+              </span>
+              <div class="min-w-0">
+                <h3 id="mapTitle" class="text-base sm:text-lg font-bold text-slate-800 truncate">Day 1 局部路線預覽</h3>
+                <p id="mapMetaPill" class="text-sm text-slate-500 mt-0.5">約 265 km｜車程 3.5～4 小時</p>
+              </div>
+            </div>
+            <span
+              id="routeEfficiencyBadge"
+              class="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs sm:text-sm font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 shrink-0"
+            >
+              ✅ 順路最佳
+            </span>
+          </div>
+
+          <!-- 順路提醒橫幅（若有選擇微繞道選項時顯示） -->
+          <div
+            id="detourBanner"
+            class="hidden px-4 py-2.5 bg-amber-50 border-b border-amber-200/80 text-sm text-amber-800 flex items-start gap-2"
+          >
+            <span class="shrink-0">⚠️</span>
+            <span id="detourBannerText"></span>
+          </div>
+
+          <!-- Leaflet 地圖容器 ＋ 右上角工具列（僅保留全線視野、衛星實景） -->
+          <div id="routeMapWrap" class="relative bg-slate-100">
+            <div id="routeMap" class="w-full h-[340px] sm:h-[380px] bg-slate-100 map-soft-tiles"></div>
+
+            <!-- 右上角懸浮工具列（僅保留全線視野與衛星實景） -->
+            <div class="absolute top-3 right-3 z-[20] flex items-center gap-2">
+              <button
+                type="button"
+                onclick="recenterMap()"
+                title="重置視野以檢視完整路線"
+                class="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-white/95 hover:bg-white text-slate-700 hover:text-ocean-dark text-xs sm:text-sm font-bold shadow-md border border-slate-200/80 backdrop-blur-sm transition-all"
+              >
+                <span>⌖</span>
+                <span>全線視野</span>
+              </button>
+              <button
+                id="mapTileToggleBtn"
+                type="button"
+                onclick="toggleMapTile()"
+                title="切換標準地圖／衛星實景"
+                class="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-white/95 hover:bg-white text-slate-700 hover:text-ocean-dark text-xs sm:text-sm font-bold shadow-md border border-slate-200/80 backdrop-blur-sm transition-all"
+              >
+                <span>🛰️</span>
+                <span id="mapTileToggleText">衛星實景</span>
+              </button>
+            </div>
+
+            <!-- 全部展開模式圖例 -->
+            <div
+              id="mapLegend"
+              class="hidden absolute bottom-3 left-3 z-[15] bg-white/95 backdrop-blur-sm border border-slate-200 rounded-xl px-3 py-1.5 shadow-md flex flex-wrap items-center gap-2.5 text-xs sm:text-sm font-bold text-slate-700"
+            >
+              <span class="inline-flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-full bg-[#0a5875] inline-block"></i>Day 1</span>
+              <span class="inline-flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-full bg-[#0f766e] inline-block"></i>Day 2</span>
+              <span class="inline-flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-full bg-[#059669] inline-block"></i>Day 3</span>
+              <span class="inline-flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-full bg-[#d97706] inline-block"></i>Day 4</span>
+              <span class="inline-flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-full bg-[#4f46e5] inline-block"></i>Day 5</span>
+            </div>
+          </div>
+
+          <!-- 直式停靠點與預估行車距離／時間列表 -->
+          <div class="px-4 sm:px-5 py-4 bg-slate-50/70 border-t border-slate-100">
+            <div class="flex items-center justify-between gap-2 mb-3">
+              <span id="mapStopCount" class="text-sm font-bold text-slate-600">當日停靠點與預估車程</span>
+              <span class="text-xs sm:text-sm text-slate-400">點選站點可定位</span>
+            </div>
+            <div id="mapStopList" class="max-h-[340px] overflow-y-auto pr-1 space-y-0.5">
+              <!-- JS 動態渲染直式路線清單 -->
+            </div>
+          </div>
+
+          <!-- 地圖底部操作列：僅保留「在 Google Maps 開啟當日完整地圖」按鈕 -->
+          <div class="px-4 sm:px-5 py-3.5 bg-white border-t border-slate-100">
+            <a
+              id="googleMapsRouteBtn"
+              href="https://www.google.com/maps"
+              target="_blank"
+              rel="noopener"
+              class="w-full justify-center inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-ocean-dark hover:bg-[#083d53] text-white text-sm sm:text-base font-bold shadow-sm transition-colors"
+            >
+              <span>🧭</span>
+              <span>在 Google Maps 開啟當日完整地圖 ↗</span>
+            </a>
+          </div>
+        </section>
+
+      </aside>
+    </div>
+  </main>
+
+  <!-- ==================== 5. 應用程式邏輯 ==================== -->
+  <script>
+    /**
+     * 1. 工具函式
+     */
+    function cloneObj(obj) {
+      return JSON.parse(JSON.stringify(obj));
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    /**
+     * 計算兩點間預估實際行車距離與時間（優先使用台灣實際道路校準值，其餘採距離係數推算）
+     */
+    const CALIBRATED_LEGS = {
+      'd1-1->d1-2:A': { km: 132, mins: 100 },
+      'd1-1->d1-2:B': { km: 152, mins: 120 },
+      'd1-2:A->d1-3': { km: 43, mins: 50 },
+      'd1-2:B->d1-3': { km: 62, mins: 70 },
+      'd1-3->d1-4': { km: 38, mins: 45 },
+      'd1-4->d1-5': { km: 52, mins: 55 },
+      'd1-5->d1-6': { km: 2, mins: 5 },
+      'd2-1->d2-2': { km: 3, mins: 8 },
+      'd2-2->d2-3': { km: 12, mins: 15 },
+      'd2-3->d2-4': { km: 19, mins: 25 },
+      'd2-4->d2-5': { km: 32, mins: 40 },
+      'd3-1->d3-2:A': { km: 0, mins: 0 },
+      'd3-1->d3-2:B': { km: 5.5, mins: 10 },
+      'd3-2:A->d3-3': { km: 19, mins: 25 },
+      'd3-2:B->d3-3': { km: 14, mins: 20 },
+      'd3-3->d3-4': { km: 1.5, mins: 5 },
+      'd3-4->d3-5:A': { km: 1, mins: 4 },
+      'd3-4->d3-5:B': { km: 17, mins: 22 },
+      'd4-1->d4-2': { km: 24, mins: 30 },
+      'd4-2->d4-3': { km: 22, mins: 28 },
+      'd4-3->d4-4': { km: 122, mins: 115 },
+      'd4-4->d4-5': { km: 5, mins: 15 },
+      'd5-1->d5-2': { km: 1, mins: 5 },
+      'd5-2->d5-3': { km: 320, mins: 225 },
+    };
+
+    function formatDuration(mins) {
+      if (mins <= 0) return '原地停留';
+      if (mins < 60) return `約 ${mins} 分鐘`;
+      const h = Math.floor(mins / 60);
+      const m = mins % 60;
+      return m > 0 ? `約 ${h} 小時 ${m} 分` : `約 ${h} 小時`;
+    }
+
+    function haversineKm(lat1, lng1, lat2, lng2) {
+      const toRad = (deg) => (deg * Math.PI) / 180;
+      const R = 6371;
+      const dLat = toRad(lat2 - lat1);
+      const dLng = toRad(lng2 - lng1);
+      const a =
+        Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+        Math.cos(toRad(lat1)) *
+          Math.cos(toRad(lat2)) *
+          Math.sin(dLng / 2) *
+          Math.sin(dLng / 2);
+      return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    }
+
+    function estimateDriveLeg(stopA, stopB) {
+      const keyExact = `${stopA.legKey}->${stopB.legKey}`;
+      const keyBaseA = `${stopA.itemId}->${stopB.legKey}`;
+      const keyBaseB = `${stopA.legKey}->${stopB.itemId}`;
+      const keySimple = `${stopA.itemId}->${stopB.itemId}`;
+
+      const preset =
+        CALIBRATED_LEGS[keyExact] ||
+        CALIBRATED_LEGS[keyBaseA] ||
+        CALIBRATED_LEGS[keyBaseB] ||
+        CALIBRATED_LEGS[keySimple];
+
+      if (preset) {
+        if (preset.km === 0) {
+          return { sameSpot: true, text: '原地停留・免開車' };
+        }
+        return {
+          sameSpot: false,
+          text: `約 ${preset.km} km・${formatDuration(preset.mins)}`,
+        };
+      }
+
+      const directKm = haversineKm(stopA.lat, stopA.lng, stopB.lat, stopB.lng);
+      if (directKm < 0.25) {
+        return { sameSpot: true, text: '原地停留・免開車' };
+      }
+      const roadKm = Math.max(1, Math.round(directKm * 1.28));
+      const avgSpeed = roadKm > 80 ? 72 : roadKm > 20 ? 48 : 30;
+      const mins = Math.max(4, Math.round((roadKm / avgSpeed) * 60));
+      return {
+        sameSpot: false,
+        text: `約 ${roadKm} km・${formatDuration(mins)}`,
+      };
+    }
+
+    /**
+     * 2. 五天四夜完整行程資料（含精確座標與順路度標記）
+     */
+    const DAY_COLORS = {
+      1: '#0a5875',
+      2: '#0f766e',
+      3: '#059669',
+      4: '#d97706',
+      5: '#4f46e5',
+    };
+
+    const ITINERARY = [
+      {
+        day: 1,
+        date: '2/14',
+        weekday: '週六',
+        title: '麻豆出發 ➔ 屏東補給 ➔ 南迴海岸 ➔ 入住關山',
+        meta: '約 265 km｜車程 3.5～4 小時',
+        stay: '台東關山（已定住宿）',
+        items: [
+          {
+            id: 'd1-1',
+            time: '08:30',
+            title: '台南麻豆出發',
+            tag: '出發節點',
+            tagStyle: 'bg-slate-100 text-slate-600',
+            reason: '走國1接國8轉國3南下，避開高雄市區塞車。',
+            mapQuery: '台南市麻豆區',
+            lat: 23.1818,
+            lng: 120.2481,
+          },
+          {
+            id: 'd1-2',
+            time: '10:15',
+            title: '進南迴前休憩站',
+            tag: '二選一',
+            tagStyle: 'bg-orange-50 text-sunset border border-orange-200',
+            options: [
+              {
+                id: 'A',
+                name: '枋山海濱／楓港補給站（順路最佳）',
+                desc: '台1線轉台9線前正路旁（7-11 枋山門市或海景咖啡），完全不繞路，看台灣海峽伸展筋骨。',
+                source: '自駕南迴實走攻略',
+                mapQuery: '屏東枋山 7-11 枋山門市',
+                lat: 22.2480,
+                lng: 120.6540,
+              },
+              {
+                id: 'B',
+                name: '車城福安宮（微繞道約 30 分）',
+                desc: '位於楓港以南台26線，需多繞來回約 30 分鐘，但可拜拜祈福吃綠豆蒜。',
+                source: '自駕旅遊論壇',
+                mapQuery: '車城福安宮',
+                lat: 22.0734,
+                lng: 120.7131,
+                detourNote: '微繞道約 25–30 分鐘（車城福安宮位於楓港以南台26線）',
+              },
+            ],
+          },
+          {
+            id: 'd1-3',
+            time: '11:45',
+            title: '大武之心南迴驛站',
+            tag: '未定景點／午餐',
+            tagStyle: 'bg-sky-50 text-ocean-dark',
+            source: '台東觀光旅遊網《南迴大武秘境一日遊》',
+            reason: '穿過草埔森永隧道即達，冷氣美食街午餐與駕駛小憩 20 分鐘。',
+            mapQuery: '大武之心南迴驛站',
+            lat: 22.3406,
+            lng: 120.8926,
+          },
+          {
+            id: 'd1-4',
+            time: '13:30',
+            title: '華源海灣 HuaYuan Bay',
+            tag: '未定景點',
+            tagStyle: 'bg-sky-50 text-ocean-dark',
+            source: '奧丁丁客棧部落格《南迴公路沿線全攻略》',
+            reason: '台9線順路看海，漸層太平洋與椰林大道，留意勿跨越護欄。',
+            mapQuery: '華源海灣',
+            lat: 22.6373,
+            lng: 121.0056,
+          },
+          {
+            id: 'd1-5',
+            time: '15:15',
+            title: '關山住宿 Check-in ＆ 關山親水公園',
+            tag: '已定住宿＋未定景點',
+            tagStyle: 'bg-emerald-50 text-emerald-700 border border-emerald-200',
+            source: '台東觀光旅遊網《熱氣球嘉年華3日遊》',
+            reason: '先放行李再散步伸展，舒緩久坐腿部緊繃。',
+            mapQuery: '關山親水公園',
+            lat: 23.0477,
+            lng: 121.1636,
+          },
+          {
+            id: 'd1-6',
+            time: '17:30',
+            title: 'Day 1 晚餐（尚未決定・先保留）',
+            tag: '餐食待定・參考選項',
+            tagStyle: 'bg-orange-50 text-sunset border border-orange-200',
+            options: [
+              {
+                id: 'A',
+                name: '山中嶺餐館',
+                desc: '關山高評價台式熱炒合菜，營業至 21:00。',
+                mapQuery: '台東關山 山中嶺餐館',
+                lat: 23.0485,
+                lng: 121.1632,
+              },
+              {
+                id: 'B',
+                name: '米舖客家小館',
+                desc: '客家小炒、梅干扣肉配香甜關山米，週六營業至 20:00。',
+                mapQuery: '台東關山 米舖客家小館',
+                lat: 23.0462,
+                lng: 121.1620,
+              },
+            ],
+          },
+        ],
+      },
+      {
+        day: 2,
+        date: '2/15',
+        weekday: '週日',
+        title: '關山 ➔ 池上稻浪 ➔ 鹿野高台 ➔ 入住知本老爺',
+        meta: '約 65 km｜全天開車不到 1.5 小時',
+        stay: '知本老爺酒店（已定住宿）',
+        items: [
+          {
+            id: 'd2-1',
+            time: '08:30',
+            title: '池上伯朗大道',
+            tag: '未定景點',
+            tagStyle: 'bg-sky-50 text-ocean-dark',
+            source: '《台東四天三夜行程2026》與《台9線縱谷一日遊》',
+            reason: '趁早晨光線柔和避開人潮，2月可見春耕水田倒影，租電動四輪車駕駛免出力。',
+            mapQuery: '池上伯朗大道',
+            lat: 23.0975,
+            lng: 121.2175,
+          },
+          {
+            id: 'd2-2',
+            time: '10:30',
+            title: '大坡池',
+            tag: '未定景點',
+            tagStyle: 'bg-sky-50 text-ocean-dark',
+            source: '《台9線縱谷一日遊：綠色公路玩法》',
+            reason: '離伯朗大道數分鐘車程，湖光山色倒影如畫，環湖步道平緩好走。',
+            mapQuery: '池上 大坡池',
+            lat: 23.1167,
+            lng: 121.2244,
+          },
+          {
+            id: 'd2-3',
+            time: '11:45',
+            title: 'Day 2 午餐（尚未決定・先保留）',
+            tag: '餐食待定・參考選項',
+            tagStyle: 'bg-orange-50 text-sunset border border-orange-200',
+            options: [
+              {
+                id: 'A',
+                name: '源昌關山便當',
+                desc: '老字號木片便當，週日有營業，香Q關山米。',
+                mapQuery: '源昌關山便當',
+                lat: 23.0473,
+                lng: 121.1635,
+              },
+              {
+                id: 'B',
+                name: '秋香坊-關山平價餐廳',
+                desc: '高 CP 值在地餐館，招牌一夜乾與手作米麵疙瘩，營業至 14:00。',
+                mapQuery: '秋香坊-關山平價餐廳',
+                lat: 23.0468,
+                lng: 121.1618,
+              },
+            ],
+          },
+          {
+            id: 'd2-4',
+            time: '13:30',
+            title: '鹿野高台',
+            tag: '未定景點',
+            tagStyle: 'bg-sky-50 text-ocean-dark',
+            source: '《台東四天三夜行程2026》',
+            reason: '沿台9線南下順遊，非熱氣球季大草坡仍免費開放，俯瞰花東縱谷平原，好開無壓力。',
+            mapQuery: '鹿野高台',
+            lat: 22.9125,
+            lng: 121.1194,
+          },
+          {
+            id: 'd2-5',
+            time: '15:30',
+            title: '知本老爺酒店 Check-in',
+            tag: '已定住宿',
+            tagStyle: 'bg-emerald-50 text-emerald-700 border border-emerald-200',
+            reason: '準時入住收起車鑰匙，泡心采風呂與星月風呂，晚上享用自助餐與原住民歌舞表演。',
+            mapQuery: '知本老爺酒店',
+            lat: 22.6908,
+            lng: 121.0124,
+          },
+        ],
+      },
+      {
+        day: 3,
+        date: '2/16',
+        weekday: '週一',
+        title: '知本老爺設施慢活 ➔ 15:30 臺東海濱公園 ➔ 台東舊站特區',
+        meta: '約 38 km｜單趟僅約 20 分鐘・駕駛徹底充電',
+        stay: '知本老爺酒店（連住第二晚）',
+        items: [
+          {
+            id: 'd3-1',
+            time: '09:30 – 15:30',
+            title: '知本老爺酒店・悠閒早餐與飯店設施遊玩',
+            tag: '已定住宿／設施慢活',
+            tagStyle: 'bg-emerald-50 text-emerald-700 border border-emerald-200',
+            reason: '連住兩晚免打包行李！白天盡情使用飯店溫泉風呂、射箭、高爾夫推桿、手作體驗與休憩空間，讓駕駛徹底充電，15:30 後再輕鬆出門。',
+            mapQuery: '知本老爺酒店',
+            lat: 22.6908,
+            lng: 121.0124,
+          },
+          {
+            id: 'd3-2',
+            time: '12:00',
+            title: 'Day 3 午餐（尚未決定・先保留）',
+            tag: '餐食待定・先保留',
+            tagStyle: 'bg-orange-50 text-sunset border border-orange-200',
+            reason: '目前午餐先保留彈性，屆時可依遊玩節奏選擇在飯店內用餐，或開車 5～10 分鐘到知本周邊品嚐在地熱炒。',
+            options: [
+              {
+                id: 'A',
+                name: '飯店內用餐／溫泉區周邊（最輕鬆）',
+                desc: '免出遠門，直接在知本老爺餐廳或溫泉區周邊用餐，飯後繼續享用飯店設施。',
+                mapQuery: '知本老爺酒店',
+                lat: 22.6908,
+                lng: 121.0124,
+              },
+              {
+                id: 'B',
+                name: '開喜小吃部（知本市區順路參考）',
+                desc: '離飯店約 8 分鐘、週一有開，千則評論推薦平價熱炒、招牌炸豆腐與白斬雞。',
+                mapQuery: '知本 開喜小吃部',
+                lat: 22.7107,
+                lng: 121.0558,
+              },
+            ],
+          },
+          {
+            id: 'd3-3',
+            time: '15:30',
+            title: '出發前往 臺東海濱公園',
+            tag: '未定景點',
+            tagStyle: 'bg-sky-50 text-ocean-dark',
+            source: '小兔小安旅遊札記',
+            reason: '15:30 從飯店出發約 20 分鐘即達，避開正午日曬；在國際地標與紅色大相框前吹海風看太平洋，步道平坦好走。',
+            mapQuery: '臺東海濱公園',
+            lat: 22.7523,
+            lng: 121.1585,
+          },
+          {
+            id: 'd3-4',
+            time: '17:00',
+            title: '台東舊站特區',
+            tag: '未定景點',
+            tagStyle: 'bg-sky-50 text-ocean-dark',
+            source: '《台東四天三夜行程2026》',
+            reason: '原鐵花村已熄燈轉型，從海濱公園順路進市區，傍晚散步看舊鐵道藝術與街區燈飾，氣氛悠閒。',
+            mapQuery: '台東舊站',
+            lat: 22.7518,
+            lng: 121.1476,
+          },
+          {
+            id: 'd3-5',
+            time: '18:30',
+            title: 'Day 3 晚餐 ＆ 回飯店泡湯（尚未決定・先保留）',
+            tag: '餐食待定・先保留',
+            tagStyle: 'bg-orange-50 text-sunset border border-orange-200',
+            reason: '目前晚餐先保留彈性，可依當晚想吃的口味決定在台東市區用餐，或返程順路回知本吃山產合菜，餐後回飯店泡睡前湯。',
+            options: [
+              {
+                id: 'A',
+                name: '台東市區在地美食（逛完舊站順吃）',
+                desc: '逛完舊站特區直接在正氣路一帶品嚐米苔目、臭豆腐或特色餐廳，再返回知本老爺。',
+                mapQuery: '台東市區正氣路美食',
+                lat: 22.7538,
+                lng: 121.1502,
+              },
+              {
+                id: 'B',
+                name: '猴區廚房（返飯店順路參考）',
+                desc: '離知本老爺僅 5 分鐘，主打放山白斬雞、山豬肉與山產野菜，餐後直接回飯店泡湯。',
+                mapQuery: '知本 猴區廚房',
+                lat: 22.6926,
+                lng: 121.0108,
+              },
+            ],
+          },
+        ],
+      },
+      {
+        day: 4,
+        date: '2/17',
+        weekday: '週二',
+        title: '知本 ➔ 最美海景車站 ➔ 南迴公路 ➔ 入住高雄',
+        meta: '約 170 km｜車程 3～3.5 小時',
+        stay: '高雄市區飯店（已定住宿）',
+        items: [
+          {
+            id: 'd4-1',
+            time: '09:30',
+            title: '知本老爺退房出發',
+            tag: '出發節點',
+            tagStyle: 'bg-slate-100 text-slate-600',
+            reason: '精神飽滿沿南迴海岸線南下。',
+            mapQuery: '知本老爺酒店',
+            lat: 22.6908,
+            lng: 121.0124,
+          },
+          {
+            id: 'd4-2',
+            time: '10:15',
+            title: '多良觀光車站',
+            tag: '未定景點',
+            tagStyle: 'bg-sky-50 text-ocean-dark',
+            source: '奧丁丁客棧部落格',
+            reason: '補齊南迴最美海景車站，紅色欄杆與太平洋交會，捕捉火車出山洞畫面。',
+            mapQuery: '多良觀光車站',
+            lat: 22.5071,
+            lng: 120.9609,
+          },
+          {
+            id: 'd4-3',
+            time: '11:30',
+            title: '大武之心南迴驛站（午餐補給・待定）',
+            tag: '餐食待定・補給站',
+            tagStyle: 'bg-sky-50 text-ocean-dark',
+            reason: '進山路前休息與駕駛小憩 20 分鐘，可於驛站內或沿途彈性用餐。',
+            mapQuery: '大武之心南迴驛站',
+            lat: 22.3406,
+            lng: 120.8926,
+          },
+          {
+            id: 'd4-4',
+            time: '14:30',
+            title: '高雄市區飯店 Check-in',
+            tag: '已定住宿',
+            tagStyle: 'bg-emerald-50 text-emerald-700 border border-emerald-200',
+            reason: '放行李後把車停好，晚上改搭高雄捷運／輕軌免找車位。',
+            mapQuery: '高雄市前金區',
+            lat: 22.6273,
+            lng: 120.3014,
+          },
+          {
+            id: 'd4-5',
+            time: '18:30',
+            title: '瑞豐夜市（晚餐參考・待定）',
+            tag: '餐食待定・夜市推薦',
+            tagStyle: 'bg-sky-50 text-ocean-dark',
+            source: 'Trip.com《瑞豐夜市必吃美食2026》',
+            reason: '週二有營業！推薦天使雞排、石記臭豆腐、曾氏福建炒麵，亦可依當晚喜好彈性調整。',
+            mapQuery: '高雄 瑞豐夜市',
+            lat: 22.6657,
+            lng: 120.2995,
+          },
+        ],
+      },
+      {
+        day: 5,
+        date: '2/18',
+        weekday: '週三',
+        title: '高雄港都半日遊 ➔ 鹽埕老字號 ➔ 北返桃園',
+        meta: '約 320 km｜車程 3.5～4 小時',
+        stay: '平安返抵桃園',
+        items: [
+          {
+            id: 'd5-1',
+            time: '09:30',
+            title: '退房 ＆ 駁二藝術特區',
+            tag: '未定景點',
+            tagStyle: 'bg-sky-50 text-ocean-dark',
+            source: '微笑台灣專題',
+            reason: '平坦倉庫群與大港橋海景，買伴手禮不耗體力。',
+            mapQuery: '高雄 駁二藝術特區',
+            lat: 22.6200,
+            lng: 120.2816,
+          },
+          {
+            id: 'd5-2',
+            time: '12:00',
+            title: '鴨肉本（午餐參考・尚未決定）',
+            tag: '餐食待定・參考選項',
+            tagStyle: 'bg-sky-50 text-ocean-dark',
+            source: '微笑台灣專題',
+            reason: '鹽埕煙燻鴨肉老店，近駁二出餐快，目前先列為參考選項，吃完準時北返。',
+            mapQuery: '高雄鹽埕 鴨肉本',
+            lat: 22.6248,
+            lng: 120.2838,
+          },
+          {
+            id: 'd5-3',
+            time: '13:45',
+            title: '啟程北返桃園',
+            tag: '回程節點',
+            tagStyle: 'bg-amber-50 text-amber-800 border border-amber-200',
+            reason: '務必 13:45 前上國道避開傍晚中部車潮，約 17:30～18:00 抵達桃園。',
+            mapQuery: '桃園市',
+            lat: 24.9936,
+            lng: 121.3010,
+          },
+        ],
+      },
+    ];
+
+    /**
+     * 3. 狀態與 localStorage 管理
+     */
+    const STORAGE_KEY = 'taitung_trip_client_v6_pure_view';
+    const DEFAULT_STATE = {
+      activeDay: 1,
+      expandAll: false,
+      strategyOpen: false,
+      choices: {
+        'd1-2': 'A',
+      },
+    };
+
+    let state = cloneObj(DEFAULT_STATE);
+    let mapInstance = null;
+    let mapLayerGroup = null;
+    let mapTileLayers = {};
+    let currentTileMode = 'standard';
+    let currentMapBounds = null;
+    let currentVisibleStops = [];
+    let activeStopItemId = null;
+    let markerRegistry = {};
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          state = {
+            ...cloneObj(DEFAULT_STATE),
+            ...parsed,
+            choices: { ...DEFAULT_STATE.choices, ...(parsed.choices || {}) },
+          };
+        }
+      } catch (err) {
+        console.warn('讀取 localStorage 失敗:', err);
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(
+          STORAGE_KEY,
+          JSON.stringify({
+            activeDay: state.activeDay,
+            expandAll: state.expandAll,
+            strategyOpen: state.strategyOpen,
+            choices: state.choices,
+          })
+        );
+      } catch (err) {
+        console.warn('儲存 localStorage 失敗:', err);
+      }
+    }
+
+    /**
+     * 4. 畫面渲染函式
+     */
+    function renderStrategyCard() {
+      const body = document.getElementById('strategyBody');
+      const chevron = document.getElementById('strategyChevron');
+      if (!body || !chevron) return;
+      if (state.strategyOpen) {
+        body.classList.remove('hidden');
+        chevron.style.transform = 'rotate(180deg)';
+      } else {
+        body.classList.add('hidden');
+        chevron.style.transform = 'rotate(0deg)';
+      }
+    }
+
+    function renderDayTabs() {
+      const container = document.getElementById('dayTabs');
+      const expandBtn = document.getElementById('expandAllBtn');
+      const expandText = document.getElementById('expandAllText');
+      if (!container) return;
+
+      container.innerHTML = ITINERARY.map((d) => {
+        const isActive = !state.expandAll && state.activeDay === d.day;
+        return `
+          <button
+            type="button"
+            onclick="selectDay(${d.day})"
+            class="shrink-0 px-4 py-2 rounded-full text-sm sm:text-base font-bold transition-all border ${
+              isActive
+                ? 'bg-ocean-dark text-white border-ocean-dark shadow-sm'
+                : 'bg-white text-slate-600 border-slate-200 hover:border-ocean-mid hover:text-ocean-dark'
+            }"
+          >
+            Day ${d.day} <span class="font-normal opacity-85 ml-0.5">${d.date}</span>
+          </button>
+        `;
+      }).join('');
+
+      if (expandBtn && expandText) {
+        if (state.expandAll) {
+          expandBtn.className =
+            'shrink-0 inline-flex items-center gap-1.5 px-4 py-2 rounded-full border border-ocean-teal bg-ocean-teal text-white text-sm sm:text-base font-bold shadow-sm transition-colors';
+          expandText.textContent = '收合單日';
+        } else {
+          expandBtn.className =
+            'shrink-0 inline-flex items-center gap-1.5 px-4 py-2 rounded-full border border-slate-200 bg-white text-sm sm:text-base font-bold text-slate-700 hover:border-ocean-dark hover:text-ocean-dark transition-colors';
+          expandText.textContent = '全部展開';
+        }
+      }
+    }
+
+    function renderItinerary() {
+      const container = document.getElementById('itineraryContainer');
+      if (!container) return;
+
+      const daysToShow = state.expandAll
+        ? ITINERARY
+        : ITINERARY.filter((d) => d.day === state.activeDay);
+
+      container.innerHTML = daysToShow
+        .map((dayObj) => {
+          const cardsHtml = dayObj.items.map((item) => renderItemCard(item)).join('');
+          return `
+            <section class="space-y-4">
+              <!-- 當日標題卡 -->
+              <div class="rounded-2xl bg-white border border-slate-200/90 shadow-sm p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <div class="flex items-center gap-2 mb-1.5">
+                    <span class="px-3 py-0.5 rounded-full bg-ocean-dark text-white text-sm font-bold">
+                      Day ${dayObj.day}
+                    </span>
+                    <span class="text-sm font-bold text-ocean-mid">
+                      ${dayObj.date} (${dayObj.weekday})
+                    </span>
+                  </div>
+                  <h2 class="text-lg sm:text-xl font-bold text-slate-800">${dayObj.title}</h2>
+                </div>
+                <div class="flex flex-col sm:items-end gap-1.5">
+                  <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-sky-50 text-ocean-dark text-sm font-bold">
+                    <span>🚗</span>
+                    <span>${dayObj.meta}</span>
+                  </span>
+                  <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 text-sm font-bold">
+                    <span>🏨</span>
+                    <span>${dayObj.stay}</span>
+                  </span>
+                </div>
+              </div>
+
+              <!-- 垂直時間軸 -->
+              <div class="relative pl-6 sm:pl-8 space-y-4 before:content-[''] before:absolute before:left-[6px] sm:before:left-[7px] before:top-4 before:bottom-4 before:w-[2px] before:bg-slate-200">
+                ${cardsHtml}
+              </div>
+            </section>
+          `;
+        })
+        .join('');
+    }
+
+    function renderItemCard(item) {
+      let optionsHtml = '';
+      if (item.options && item.options.length > 0) {
+        const picked = state.choices[item.id] || '';
+        optionsHtml = `
+          <div class="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-3">
+            ${item.options
+              .map((opt) => {
+                const isSelected = picked === opt.id;
+                return `
+                  <div
+                    role="button"
+                    tabindex="0"
+                    onclick="selectOption('${item.id}', '${opt.id}', event)"
+                    class="rounded-xl p-3.5 border text-left transition-all cursor-pointer ${
+                      isSelected
+                        ? 'border-ocean-teal bg-teal-50/60 ring-2 ring-ocean-teal/20 shadow-sm'
+                        : 'border-slate-200 bg-slate-50/70 hover:border-ocean-mid/50 hover:bg-white'
+                    }"
+                  >
+                    <div class="flex items-start justify-between gap-2">
+                      <div class="flex items-center gap-2">
+                        <span class="w-6 h-6 rounded-full text-xs font-bold flex items-center justify-center shrink-0 ${
+                          isSelected ? 'bg-ocean-teal text-white' : 'bg-slate-200 text-slate-600'
+                        }">
+                          ${isSelected ? '✓' : opt.id}
+                        </span>
+                        <span class="text-sm font-bold text-slate-800 leading-snug">
+                          ${escapeHtml(opt.name)}
+                        </span>
+                      </div>
+                      ${
+                        opt.mapQuery
+                          ? `<a
+                              href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(opt.mapQuery)}"
+                              target="_blank"
+                              rel="noopener"
+                              onclick="event.stopPropagation()"
+                              class="shrink-0 text-xs font-semibold text-ocean-dark hover:underline"
+                            >地圖↗</a>`
+                          : ''
+                      }
+                    </div>
+                    <p class="mt-2 text-xs sm:text-sm text-slate-600 leading-relaxed">${escapeHtml(opt.desc)}</p>
+                    ${
+                      opt.source
+                        ? `<p class="mt-1.5 text-xs text-slate-400">📚 ${escapeHtml(opt.source)}</p>`
+                        : ''
+                    }
+                  </div>
+                `;
+              })
+              .join('')}
+          </div>
+        `;
+      }
+
+      return `
+        <article id="card-${item.id}" class="relative">
+          <!-- 時間軸圓點 -->
+          <span class="absolute -left-[25px] sm:-left-[33px] top-5 w-3.5 h-3.5 rounded-full border-2 border-white shadow-sm bg-ocean-teal"></span>
+
+          <div
+            onclick="focusMarkerFromCard('${item.id}')"
+            class="card-box cursor-pointer rounded-2xl bg-white border border-slate-200/80 transition-all p-4 sm:p-5 shadow-sm hover:border-ocean-mid/50"
+          >
+            <!-- 卡片頭部 -->
+            <div class="flex flex-wrap items-start justify-between gap-2">
+              <div>
+                <div class="flex flex-wrap items-center gap-2 mb-1.5">
+                  <span class="text-xs sm:text-sm font-bold px-2.5 py-0.5 rounded-md bg-slate-100 text-ocean-dark">
+                    ${item.time}
+                  </span>
+                  <span class="text-xs font-semibold px-2.5 py-0.5 rounded-full ${item.tagStyle}">
+                    ${item.tag}
+                  </span>
+                </div>
+                <h3 class="text-base sm:text-lg font-bold text-slate-800">
+                  ${item.title}
+                </h3>
+              </div>
+
+              ${
+                item.mapQuery
+                  ? `<div class="flex items-center shrink-0" onclick="event.stopPropagation()">
+                      <a
+                        href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(item.mapQuery)}"
+                        target="_blank"
+                        rel="noopener"
+                        class="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-slate-100 hover:bg-sky-50 text-xs font-semibold text-slate-600 hover:text-ocean-dark transition-colors"
+                      >
+                        📍 地圖 ↗
+                      </a>
+                    </div>`
+                  : ''
+              }
+            </div>
+
+            <!-- 推薦理由與來源出處 -->
+            ${
+              item.reason
+                ? `<p class="mt-2 text-sm text-slate-600 leading-relaxed">${item.reason}</p>`
+                : ''
+            }
+            ${
+              item.source
+                ? `<p class="mt-1.5 text-xs text-slate-400">📚 來源：${item.source}</p>`
+                : ''
+            }
+
+            <!-- 二選一參考卡片 -->
+            ${optionsHtml}
+          </div>
+        </article>
+      `;
+    }
+
+    function renderAll() {
+      renderStrategyCard();
+      renderDayTabs();
+      renderItinerary();
+      updateRouteMap();
+    }
+
+    /**
+     * 5. Leaflet 互動局部路線地圖邏輯
+     *    採用臺灣國土測繪中心電子地圖 (NLSC) 為主圖磚，搭配 Esri World Street Map 自動備援，徹底解決 OSM 403 封鎖問題
+     */
+    function initMap() {
+      if (mapInstance || typeof L === 'undefined') return;
+      mapInstance = L.map('routeMap', {
+        zoomControl: false,
+        scrollWheelZoom: false,
+      }).setView([22.75, 121.05], 9);
+
+      L.control.zoom({ position: 'bottomright' }).addTo(mapInstance);
+
+      // 主圖磚：臺灣國土測繪中心通用電子地圖（免金鑰、繁體中文路名清晰、無 403 封鎖）
+      const nlscLayer = L.tileLayer(
+        'https://wmts.nlsc.gov.tw/wmts/EMAP/default/GoogleMapsCompatible/{z}/{y}/{x}',
+        {
+          attribution: '&copy; 國土測繪中心 NLSC',
+          maxZoom: 18,
+        }
+      );
+
+      // 備援圖磚：Esri World Street Map（若 NLSC 暫時連線異常時自動切換）
+      let nlscErrorCount = 0;
+      nlscLayer.on('tileerror', () => {
+        nlscErrorCount += 1;
+        if (nlscErrorCount >= 3 && !mapInstance._esriFallbackLoaded) {
+          mapInstance._esriFallbackLoaded = true;
+          const esriStreet = L.tileLayer(
+            'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',
+            {
+              attribution: 'Tiles &copy; Esri',
+              maxZoom: 18,
+            }
+          );
+          mapTileLayers.standard = esriStreet;
+          if (currentTileMode === 'standard') {
+            mapInstance.removeLayer(nlscLayer);
+            esriStreet.addTo(mapInstance);
+          }
+        }
+      });
+
+      const satelliteLayer = L.tileLayer(
+        'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+        {
+          attribution: 'Tiles &copy; Esri',
+          maxZoom: 18,
+        }
+      );
+
+      mapTileLayers = {
+        standard: nlscLayer,
+        satellite: satelliteLayer,
+      };
+
+      nlscLayer.addTo(mapInstance);
+      mapLayerGroup = L.layerGroup().addTo(mapInstance);
+    }
+
+    function getResolvedStopsForDay(dayObj) {
+      const stops = [];
+      dayObj.items.forEach((item) => {
+        const isStay = (item.tag || '').includes('住宿');
+        if (item.options) {
+          const pickedId = state.choices[item.id] || 'A';
+          const opt = item.options.find((o) => o.id === pickedId) || item.options[0];
+          if (opt && typeof opt.lat === 'number') {
+            stops.push({
+              itemId: item.id,
+              legKey: `${item.id}:${opt.id}`,
+              day: dayObj.day,
+              time: item.time,
+              name: opt.name,
+              shortName: opt.name.replace(/（.*?）/g, '').trim(),
+              desc: opt.desc || '',
+              mapQuery: opt.mapQuery || opt.name,
+              lat: opt.lat,
+              lng: opt.lng,
+              isStay,
+              detourNote: opt.detourNote || '',
+            });
+          }
+        } else if (typeof item.lat === 'number') {
+          stops.push({
+            itemId: item.id,
+            legKey: item.id,
+            day: dayObj.day,
+            time: item.time,
+            name: item.title,
+            shortName: item.title.replace(/（.*?）/g, '').replace(/Check-in.*/i, '').trim(),
+            desc: item.reason || '',
+            mapQuery: item.mapQuery || item.title,
+            lat: item.lat,
+            lng: item.lng,
+            isStay,
+            detourNote: '',
+          });
+        }
+      });
+      return stops;
+    }
+
+    function updateRouteMap() {
+      if (!mapInstance) initMap();
+      if (!mapInstance || !mapLayerGroup) return;
+
+      mapLayerGroup.clearLayers();
+      markerRegistry = {};
+      currentVisibleStops = [];
+      activeStopItemId = null;
+
+      const daysToShow = state.expandAll
+        ? ITINERARY
+        : ITINERARY.filter((d) => d.day === state.activeDay);
+
+      const allLatLngs = [];
+      const activeDetours = [];
+      let totalStops = 0;
+
+      daysToShow.forEach((dayObj) => {
+        const stops = getResolvedStopsForDay(dayObj);
+        const dayColor = DAY_COLORS[dayObj.day] || '#0a5875';
+        const routeCoords = [];
+
+        stops.forEach((stop, idx) => {
+          totalStops += 1;
+          const stopNumber = state.expandAll ? `D${dayObj.day}` : `${idx + 1}`;
+          currentVisibleStops.push({ ...stop, stopNumber, dayColor });
+
+          if (stop.detourNote) {
+            activeDetours.push(`Day ${dayObj.day}：${stop.detourNote}`);
+          }
+
+          const latLng = [stop.lat, stop.lng];
+          allLatLngs.push(latLng);
+          routeCoords.push(latLng);
+
+          const stayClass = stop.isStay ? 'pin-stay' : '';
+          const icon = L.divIcon({
+            className: '',
+            html: `<div id="pin-${stop.itemId}" class="custom-map-pin ${stayClass}" style="background:${dayColor}">${stopNumber}</div>`,
+            iconSize: [32, 32],
+            iconAnchor: [16, 16],
+            popupAnchor: [0, -18],
+          });
+
+          const gmapsSingleUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(stop.mapQuery)}`;
+          const popupHtml = `
+            <div style="min-width:205px;max-width:250px;">
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:4px;">
+                <span style="font-size:12px;font-weight:700;color:${dayColor};background:#f0f9ff;padding:2px 8px;border-radius:999px;">
+                  Day ${dayObj.day} ・ ${stop.time}
+                </span>
+                ${stop.isStay ? '<span style="font-size:11px;font-weight:700;color:#047857;background:#ecfdf5;padding:2px 6px;border-radius:999px;">🏨 住宿</span>' : ''}
+              </div>
+              <div style="font-size:15px;font-weight:700;color:#0f172a;line-height:1.35;">${escapeHtml(stop.name)}</div>
+              ${stop.desc ? `<div style="font-size:13px;color:#475569;margin-top:4px;line-height:1.45;">${escapeHtml(stop.desc.slice(0, 56))}${stop.desc.length > 56 ? '…' : ''}</div>` : ''}
+              ${stop.detourNote ? `<div style="font-size:12px;color:#b45309;background:#fffbeb;padding:4px 7px;border-radius:8px;margin-top:6px;">⚠️ ${escapeHtml(stop.detourNote)}</div>` : ''}
+              <div style="display:flex;align-items:center;gap:6px;margin-top:10px;padding-top:8px;border-top:1px solid #f1f5f9;">
+                <a href="${gmapsSingleUrl}" target="_blank" rel="noopener" style="flex:1;text-align:center;font-size:12px;font-weight:700;color:#0a5875;background:#f0f9ff;padding:6px 8px;border-radius:8px;text-decoration:none;">
+                  📍 Google 地圖 ↗
+                </a>
+                <button type="button" onclick="highlightCardFromMarker('${stop.itemId}')" style="flex:1;font-size:12px;font-weight:700;color:#334155;background:#f1f5f9;border:none;padding:6px 8px;border-radius:8px;cursor:pointer;">
+                  查看行程卡
+                </button>
+              </div>
+            </div>
+          `;
+
+          const marker = L.marker(latLng, { icon, riseOnHover: true })
+            .bindTooltip(`${stopNumber}. ${stop.shortName}`, {
+              direction: 'top',
+              offset: [0, -14],
+              className: 'custom-map-tooltip',
+            })
+            .bindPopup(popupHtml, { maxWidth: 265 })
+            .addTo(mapLayerGroup);
+
+          marker.on('click', () => {
+            setActivePinUI(stop.itemId);
+            highlightCardFromMarker(stop.itemId);
+          });
+
+          markerRegistry[stop.itemId] = { marker, lat: stop.lat, lng: stop.lng };
+        });
+
+        // 雙層路線繪製（白色外框 + 飽和內線）
+        if (routeCoords.length >= 2) {
+          L.polyline(routeCoords, {
+            color: '#ffffff',
+            weight: state.expandAll ? 6.5 : 8,
+            opacity: 0.9,
+            lineJoin: 'round',
+            lineCap: 'round',
+          }).addTo(mapLayerGroup);
+
+          L.polyline(routeCoords, {
+            color: dayColor,
+            weight: state.expandAll ? 3.5 : 4.5,
+            opacity: 0.92,
+            dashArray: state.expandAll ? '7, 7' : null,
+            lineJoin: 'round',
+            lineCap: 'round',
+          }).addTo(mapLayerGroup);
+        }
+      });
+
+      if (allLatLngs.length > 0) {
+        currentMapBounds = L.latLngBounds(allLatLngs);
+        mapInstance.fitBounds(currentMapBounds, { padding: [44, 44], maxZoom: 13 });
+      }
+
+      const mapTitle = document.getElementById('mapTitle');
+      const mapMetaPill = document.getElementById('mapMetaPill');
+      const mapStopCount = document.getElementById('mapStopCount');
+      const badge = document.getElementById('routeEfficiencyBadge');
+      const detourBanner = document.getElementById('detourBanner');
+      const detourBannerText = document.getElementById('detourBannerText');
+      const mapLegend = document.getElementById('mapLegend');
+      const gmapsBtn = document.getElementById('googleMapsRouteBtn');
+
+      if (state.expandAll) {
+        mapTitle.textContent = '五天四夜全島環線總覽';
+        if (mapMetaPill) mapMetaPill.textContent = '麻豆 ➔ 台東 ➔ 高雄 ➔ 桃園';
+        mapStopCount.textContent = `全行程共 ${totalStops} 個停靠點`;
+        mapLegend.classList.remove('hidden');
+      } else {
+        const d = daysToShow[0];
+        mapTitle.textContent = `Day ${d.day}（${d.date}）局部路線`;
+        if (mapMetaPill) mapMetaPill.textContent = d.meta;
+        mapStopCount.textContent = `當日共 ${totalStops} 個停靠點與預估車程`;
+        mapLegend.classList.add('hidden');
+      }
+
+      if (activeDetours.length > 0) {
+        badge.className =
+          'inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs sm:text-sm font-bold bg-amber-50 text-amber-800 border border-amber-200 shrink-0';
+        badge.textContent = '⚠️ 微繞道提醒';
+        detourBannerText.textContent = activeDetours.join('；');
+        detourBanner.classList.remove('hidden');
+      } else {
+        badge.className =
+          'inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs sm:text-sm font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 shrink-0';
+        badge.textContent = '✅ 順路最佳';
+        detourBanner.classList.add('hidden');
+      }
+
+      renderMapStopList();
+
+      const routeDay = state.expandAll ? ITINERARY[0] : daysToShow[0];
+      const effectiveStops = getResolvedStopsForDay(routeDay);
+      const dirPath = effectiveStops.map((s) => encodeURIComponent(s.mapQuery)).join('/');
+      gmapsBtn.href = `https://www.google.com/maps/dir/${dirPath}`;
+      gmapsBtn.querySelector('span:last-child').textContent = state.expandAll
+        ? '在 Google Maps 開啟 Day 1 完整地圖 ↗'
+        : `在 Google Maps 開啟 Day ${routeDay.day} 完整地圖 ↗`;
+    }
+
+    /**
+     * 渲染直式停靠點與段間預估行車距離／時間
+     */
+    function renderMapStopList() {
+      const listEl = document.getElementById('mapStopList');
+      if (!listEl) return;
+
+      listEl.innerHTML = currentVisibleStops
+        .map((stop, idx) => {
+          const isActive = activeStopItemId === stop.itemId;
+          const nextStop = currentVisibleStops[idx + 1];
+          let legHtml = '';
+
+          // 同天相鄰停靠點之間顯示預估行車距離與時間
+          if (nextStop && nextStop.day === stop.day) {
+            const leg = estimateDriveLeg(stop, nextStop);
+            legHtml = `
+              <div class="ml-[17px] pl-5 py-1.5 border-l-2 border-dashed border-slate-300 flex items-center">
+                <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs sm:text-sm font-bold ${
+                  leg.sameSpot
+                    ? 'bg-emerald-50 text-emerald-700 border border-emerald-200/70'
+                    : 'bg-white text-slate-600 border border-slate-200 shadow-sm'
+                }">
+                  <span>${leg.sameSpot ? '📍' : '🚗'}</span>
+                  <span>${leg.text}</span>
+                </span>
+              </div>
+            `;
+          } else if (nextStop && nextStop.day !== stop.day) {
+            legHtml = `
+              <div class="my-2 border-t border-dashed border-slate-200"></div>
+            `;
+          }
+
+          return `
+            <div>
+              <button
+                type="button"
+                id="stop-row-${stop.itemId}"
+                onclick="flyToStop('${stop.itemId}')"
+                class="w-full flex items-center justify-between gap-2.5 px-2.5 py-2 rounded-xl border text-left transition-all ${
+                  isActive
+                    ? 'bg-ocean-dark text-white border-ocean-dark shadow-sm'
+                    : 'bg-white text-slate-700 border-slate-200/80 hover:border-ocean-teal hover:bg-sky-50/40'
+                }"
+              >
+                <div class="flex items-center gap-2.5 min-w-0">
+                  <span
+                    class="w-7 h-7 rounded-full text-xs sm:text-sm font-bold flex items-center justify-center shrink-0"
+                    style="background:${isActive ? 'rgba(255,255,255,0.22)' : stop.dayColor};color:#fff;"
+                  >
+                    ${stop.stopNumber}
+                  </span>
+                  <div class="min-w-0">
+                    <div class="text-sm sm:text-base font-bold truncate ${isActive ? 'text-white' : 'text-slate-800'}">
+                      ${escapeHtml(stop.shortName)}
+                    </div>
+                  </div>
+                </div>
+                <span class="text-xs sm:text-sm font-bold shrink-0 ${isActive ? 'text-sky-100' : 'text-slate-400'}">
+                  ${stop.time}
+                </span>
+              </button>
+              ${legHtml}
+            </div>
+          `;
+        })
+        .join('');
+    }
+
+    function setActivePinUI(itemId) {
+      activeStopItemId = itemId;
+      document.querySelectorAll('.custom-map-pin.pin-active').forEach((el) => {
+        el.classList.remove('pin-active');
+      });
+      const pinEl = document.getElementById(`pin-${itemId}`);
+      if (pinEl) pinEl.classList.add('pin-active');
+
+      renderMapStopList();
+      const rowBtn = document.getElementById(`stop-row-${itemId}`);
+      if (rowBtn) {
+        rowBtn.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }
+    }
+
+    function flyToStop(itemId, shouldHighlightCard = true) {
+      const entry = markerRegistry[itemId];
+      if (!entry || !mapInstance) return;
+
+      setActivePinUI(itemId);
+      const targetZoom = Math.max(mapInstance.getZoom(), state.expandAll ? 10 : 12);
+      mapInstance.flyTo([entry.lat, entry.lng], targetZoom, {
+        animate: true,
+        duration: 0.55,
+      });
+      entry.marker.openPopup();
+
+      if (shouldHighlightCard) {
+        highlightCardFromMarker(itemId);
+      }
+    }
+
+    function recenterMap() {
+      if (!mapInstance || !currentMapBounds) return;
+      mapInstance.closePopup();
+      activeStopItemId = null;
+      document.querySelectorAll('.custom-map-pin.pin-active').forEach((el) => {
+        el.classList.remove('pin-active');
+      });
+      renderMapStopList();
+      mapInstance.fitBounds(currentMapBounds, { padding: [44, 44], maxZoom: 13, animate: true });
+    }
+
+    function toggleMapTile() {
+      if (!mapInstance || !mapTileLayers.standard || !mapTileLayers.satellite) return;
+      const nextMode = currentTileMode === 'standard' ? 'satellite' : 'standard';
+      mapInstance.removeLayer(mapTileLayers[currentTileMode]);
+      mapTileLayers[nextMode].addTo(mapInstance);
+      currentTileMode = nextMode;
+
+      const mapEl = document.getElementById('routeMap');
+      if (mapEl) {
+        mapEl.classList.toggle('map-soft-tiles', currentTileMode === 'standard');
+      }
+
+      const textEl = document.getElementById('mapTileToggleText');
+      if (textEl) {
+        textEl.textContent = currentTileMode === 'satellite' ? '標準地圖' : '衛星實景';
+      }
+    }
+
+    function focusMarkerFromCard(itemId) {
+      flyToStop(itemId, false);
+    }
+
+    function highlightCardFromMarker(itemId) {
+      const cardWrapper = document.getElementById(`card-${itemId}`);
+      if (!cardWrapper) return;
+      cardWrapper.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      const box = cardWrapper.querySelector('.card-box');
+      if (box) {
+        box.classList.add('card-highlight');
+        setTimeout(() => box.classList.remove('card-highlight'), 1800);
+      }
+    }
+
+    function scrollToRightPanel() {
+      const el = document.getElementById('rightPanel');
+      if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    /**
+     * 6. 互動操作函式
+     */
+    function toggleStrategy() {
+      state.strategyOpen = !state.strategyOpen;
+      saveState();
+      renderStrategyCard();
+    }
+
+    function selectDay(day) {
+      state.activeDay = day;
+      state.expandAll = false;
+      saveState();
+      renderDayTabs();
+      renderItinerary();
+      updateRouteMap();
+      const nav = document.querySelector('nav');
+      if (nav) {
+        window.scrollTo({ top: Math.max(0, nav.offsetTop - 8), behavior: 'smooth' });
+      }
+    }
+
+    function toggleExpandAll() {
+      state.expandAll = !state.expandAll;
+      saveState();
+      renderDayTabs();
+      renderItinerary();
+      updateRouteMap();
+    }
+
+    function selectOption(itemId, optionId, ev) {
+      if (ev) ev.stopPropagation();
+      state.choices[itemId] = optionId;
+      saveState();
+      renderItinerary();
+      updateRouteMap();
+      focusMarkerFromCard(itemId);
+    }
+
+    // 初始化頁面
+    window.addEventListener('DOMContentLoaded', () => {
+      loadState();
+      initMap();
+      renderAll();
+      setTimeout(() => {
+        if (mapInstance) mapInstance.invalidateSize();
+      }, 250);
+    });
+
+    // 視窗縮放時同步刷新地圖尺寸，避免圖磚留白
+    window.addEventListener('resize', () => {
+      if (mapInstance) mapInstance.invalidateSize();
+    });
+  </script>
+</body>
+</html>
