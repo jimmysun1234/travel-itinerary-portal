@@ -61,6 +61,7 @@
     }
 
     #itineraryContainer,
+    #mapCardSection,
     #routeMap {
       touch-action: pan-y pinch-zoom;
     }
@@ -1620,32 +1621,40 @@
       renderStrategyCard();
     }
 
-    function selectDay(day) {
+    function selectDay(day, scrollAnchor = null) {
+      const anchorTop = scrollAnchor?.getBoundingClientRect().top;
       state.activeDay = day;
       state.expandAll = false;
       saveState();
       renderDayTabs();
       renderItinerary();
       updateRouteMap();
+
+      if (scrollAnchor) {
+        // 行程高度可能改變，將地圖保留在切換前的畫面位置。
+        const top = window.scrollY + scrollAnchor.getBoundingClientRect().top - anchorTop;
+        window.scrollTo({ top });
+        return;
+      }
+
       const nav = document.querySelector('nav');
       const main = document.querySelector('main');
       const top = main.getBoundingClientRect().top + window.scrollY - nav.offsetHeight;
       window.scrollTo({ top, behavior: 'smooth' });
     }
 
-    function bindDaySwipe() {
-      const itinerary = document.getElementById('itineraryContainer');
+    function bindDaySwipe(region, keepPosition = false) {
       let startTouch = null;
 
-      itinerary.addEventListener('touchstart', (event) => {
+      region.addEventListener('touchstart', (event) => {
         startTouch = !state.expandAll && event.touches.length === 1 ? event.touches[0] : null;
       }, { passive: true });
 
-      itinerary.addEventListener('touchcancel', () => {
+      region.addEventListener('touchcancel', () => {
         startTouch = null;
       }, { passive: true });
 
-      itinerary.addEventListener('touchend', (event) => {
+      region.addEventListener('touchend', (event) => {
         const start = startTouch;
         startTouch = null;
         const end = event.changedTouches[0];
@@ -1657,7 +1666,7 @@
 
         const activeIndex = ITINERARY.findIndex((day) => day.day === state.activeDay);
         const nextDay = ITINERARY[activeIndex + (dx < 0 ? 1 : -1)];
-        if (activeIndex >= 0 && nextDay) selectDay(nextDay.day);
+        if (activeIndex >= 0 && nextDay) selectDay(nextDay.day, keepPosition ? region : null);
       }, { passive: true });
     }
 
@@ -1682,7 +1691,8 @@
       loadState();
       initMap();
       renderAll();
-      bindDaySwipe();
+      bindDaySwipe(document.getElementById('itineraryContainer'));
+      bindDaySwipe(document.getElementById('mapCardSection'), true);
       setTimeout(() => {
         if (mapInstance) mapInstance.invalidateSize();
       }, 250);
