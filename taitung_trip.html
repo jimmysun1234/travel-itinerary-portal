@@ -377,7 +377,7 @@
               <span id="mapStopCount" class="text-sm font-bold text-slate-600">當日停靠點與預估車程</span>
               <span class="text-xs sm:text-sm text-slate-400">點選站點可定位</span>
             </div>
-            <div id="mapStopList" class="space-y-0.5 lg:max-h-[340px] lg:overflow-y-auto lg:pr-1">
+            <div id="mapStopList" class="space-y-0.5">
               <!-- JS 動態渲染直式路線清單 -->
             </div>
           </div>
@@ -1551,11 +1551,6 @@
       if (pinEl) pinEl.classList.add('pin-active');
 
       renderMapStopList();
-      const stopList = document.getElementById('mapStopList');
-      const rowBtn = document.getElementById(`stop-row-${itemId}`);
-      if (rowBtn && stopList.scrollHeight > stopList.clientHeight) {
-        rowBtn.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-      }
     }
 
     function flyToStop(itemId) {
@@ -1629,10 +1624,13 @@
       renderDayTabs();
       renderItinerary();
       updateRouteMap();
-      const nav = document.querySelector('nav');
-      const main = document.querySelector('main');
-      const top = main.getBoundingClientRect().top + window.scrollY - nav.offsetHeight;
-      window.scrollTo({ top, behavior: 'smooth' });
+
+      requestAnimationFrame(() => {
+        const nav = document.querySelector('nav');
+        const itinerary = document.getElementById('itineraryContainer');
+        const top = itinerary.getBoundingClientRect().top + window.scrollY - nav.offsetHeight - 12;
+        window.scrollTo({ top, behavior: 'instant' });
+      });
     }
 
     function bindDaySwipe(region) {
@@ -1656,10 +1654,13 @@
         const dy = end.clientY - start.clientY;
         if (Math.abs(dx) < 55 || Math.abs(dx) < 1.5 * Math.abs(dy)) return;
 
+        // 橫滑結束後不要再觸發地圖標記或卡片的點擊。
+        if (event.cancelable) event.preventDefault();
+
         const activeIndex = ITINERARY.findIndex((day) => day.day === state.activeDay);
         const nextDay = ITINERARY[activeIndex + (dx < 0 ? 1 : -1)];
         if (activeIndex >= 0 && nextDay) selectDay(nextDay.day);
-      }, { passive: true });
+      }, { passive: false });
     }
 
     function toggleExpandAll() {
